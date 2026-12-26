@@ -1,9 +1,12 @@
-# Skribblio Helper
+# Skribbl.io Helper Improved
 
-By [That_PR0](https://github.com/That-PR0)
+Original by [Jacky Au Yeung](https://github.com/wlauyeung)
+Improved By [That_PR0](https://github.com/That-PR0)
 
 ## Description
-Skribblio Helper is a chrome extension that provides potential answers automatically to its users. It interprets the hints given by skribbl.io and finds all possible answers among 3600+ words.
+Original Skribbl.io Helper is a chrome extension that provides potential answers automatically to its users. It interprets the hints given by skribbl.io and finds all possible answers among 3600+ words.
+
+This is an improved version fixing some issues that i found while using the extension
 
 ## Features
 - Support for English, German, Spanish, Korean and French
@@ -16,5 +19,5 @@ Skribblio Helper is a chrome extension that provides potential answers automatic
 - Change between 4 sorting orders (Alphabetical, Most Picked, Difficulty, Mixed)
 - Support for custom word lists and have the ability to disable the official word list
 
-## Available on Chrome Web Store
+## Original is available on Chrome Web Store
 https://chrome.google.com/webstore/detail/skribblio-helper/pnfncicapicbmndoelcfebipoibdackb

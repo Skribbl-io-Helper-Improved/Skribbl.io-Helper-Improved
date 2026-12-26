@@ -138,16 +138,25 @@ class Bot {
     this.#suggContainer = document.createElement('div');
     this.#sizeAdjuster = document.createElement('div');
     
-    fetch(`${wordBankURL}words_${this.#language}_v1.0.0.json`)
-    .then(res => res.json())
-    .then(data => {
-      this.#officialWords = data;
-      chrome.storage.sync.get(["customWL"]).then((result) => {
-        this.#customWLString = result.customWL;
-        this.updateWordList();
-      });
-    })
-    .catch(e => console.log(e));
+    const loadOfficialWordList = () => {
+      const requestedLanguage = this.#language;
+      fetch(`${wordBankURL}words_${requestedLanguage}_v1.0.0.json`)
+        .then(response => {
+          if (!response.ok) throw new Error(`Word list request failed: ${response.status}`);
+          return response.json();
+        })
+        .then(data => {
+          if (requestedLanguage !== this.#language) return;
+          this.#officialWords = data;
+          this.updateWordList();
+        })
+        .catch(error => console.error('Unable to load the official word list.', error));
+    };
+    loadOfficialWordList();
+    chrome.storage.sync.get(['customWL']).then(result => {
+      this.#customWLString = result.customWL ?? '';
+      this.updateWordList();
+    }).catch(error => console.error('Unable to load custom words.', error));
 
     chrome.storage.onChanged.addListener((changes, namespace) => {
       for (const key of Object.keys(changes)) {
@@ -173,8 +182,9 @@ class Bot {
     this.#suggContainer.setAttribute('class', 'suggestions');
     this.#sizeAdjuster.setAttribute('class', 'size-adjuster');
     this.#inputForm.append(this.#suggContainer);
+    submitBtn.type = 'submit';
+    this.#suggContainer.append(submitBtn);
     this.#inputForm.parentNode.append(this.#sizeAdjuster);
-    this.#inputForm.append(submitBtn);
 
     const zoomInBtn = document.createElement('button');
     const zoomOutBtn = document.createElement('button');
@@ -195,34 +205,39 @@ class Bot {
     realChatNode.style.display = 'none';
     
     fakeChatNode.addEventListener('input', (e) => {
-      const guess = fakeChatNode.value.toLowerCase();    
-      if (!isNaN(parseInt(guess))) return;
+      const guess = fakeChatNode.value.trim();
+      if (this.#indexMode && /^\d+$/.test(guess)) return;
       this.displaySolutions();
     });
     
-    fakeChatNode.addEventListener('keypress', (e) => {
-      if (e.code === 'Enter') {
-        const idx = parseInt(inputChatFake.value);
-        if (this.#indexMode && !isNaN(idx) && idx >= 0 
-          && idx <= this.#suggContainer.childNodes.length - 1) {
-          fakeChatNode.value = this.#suggContainer.childNodes[idx].id.replace('submitBtn-', '');
-        }
-        this.submit(inputChatFake.value);
+    fakeChatNode.addEventListener('keydown', (e) => {
+      if (e.key !== 'Enter') return;
+      e.preventDefault();
+      const guess = fakeChatNode.value.trim();
+      const choices = this.#suggContainer.querySelectorAll('.solution');
+      if (this.#indexMode && /^\d+$/.test(guess)) {
+        const choice = choices[Number(guess)];
+        if (choice) this.submit(choice.dataset.word);
+      } else if (guess !== '') {
+        this.submit(guess);
       }
     });
     
     document.addEventListener('keydown', (e) => {
+      const target = e.target;
+      if (!(target instanceof Element)) return;
       if (e.code === 'Backspace' && e.shiftKey) {
         e.preventDefault();
         fakeChatNode.focus();
         this.#chat.clear();
         this.displaySolutions();
       }
-      if (e.code === 'Tab' && e.target.getAttribute('class') === 'solution' && e.target.nextSibling === null) {
+      const choices = this.#suggContainer.querySelectorAll('.solution');
+      if (e.key === 'Tab' && choices.length > 0 && target === choices[choices.length - 1]) {
         e.preventDefault();
-        this.#suggContainer.childNodes[0].focus();
+        choices[0].focus();
       }
-      if (e.code === 'Enter' && e.target !== fakeChatNode && e.target.getAttribute('class') !== 'solution') {
+      if (e.key === 'Enter' && target !== fakeChatNode && !target.classList.contains('solution')) {
         e.preventDefault();
         fakeChatNode.focus();
       }
@@ -230,13 +245,9 @@ class Bot {
 
     document.querySelector('.container-name-lang > select').addEventListener('change', (e) => {
       this.#language = languages[language.value] === undefined ? 'en' : languages[language.value];
-      fetch(`${wordBankURL}words_${this.#language}_v1.0.0.json`)
-      .then(res => res.json())
-      .then(data => {
-        this.#officialWords = data;
-        this.updateWordList();
-      })
-      .catch(e => console.log(e));
+      this.#officialWords = {};
+      this.updateWordList();
+      loadOfficialWordList();
     });
     
     chrome.storage.sync.get(["indexMode"]).then((result) => {
@@ -290,7 +301,7 @@ class Bot {
         }
         letter = clue.charAt(0);
         if (letter !== '') {
-          guesses = guesses.filter((guess) => guess.letters.charAt(letterPos) === letter);
+          guesses = guesses.filter((guess) => guess.letters.charAt(letterPos).toLowerCase() === letter.toLowerCase());
         }
         clue = clue.substring(1);
         letterPos++;
@@ -307,28 +318,31 @@ class Bot {
   displaySolutions() {
     const text = this.#chat.text();
     let i = 0;
-    this.#suggContainer.innerHTML = '';
+    this.#suggContainer.querySelectorAll('.solution').forEach(choice => choice.remove());
     for (const word of this.#currentSolutions
       .filter(g => g.word.toLowerCase().includes(text.toLowerCase()))) {
       const choice = document.createElement('div');
       const submit = () => {
         this.submit(word.word);
       };
-      choice.innerHTML = word.word;
+      choice.textContent = word.word;
       choice.addEventListener('mousedown', submit);
-      choice.addEventListener('keypress', e => {
-        if (e.code === 'Enter') submit();
+      choice.addEventListener('keydown', e => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          submit();
+        }
       });
       choice.setAttribute('class', 'solution');
       choice.setAttribute('tabindex', '0');
-      choice.setAttribute('id', `submitBtn-${word.word}`);
+      choice.dataset.word = word.word;
       choice.addEventListener('focus', (e) => {
         this.#chat.write(word.word);
       });
       choice.style.fontSize = `${this.#suggSize}rem`;
       if (this.#indexMode) {
         const index = document.createElement('span');
-        index.innerHTML = i;
+        index.textContent = i;
         choice.append(index);
       }
       this.#suggContainer.append(choice);
@@ -341,17 +355,10 @@ class Bot {
    * @param {String} solution 
    */
   removeSolution(solution) {
-    let word = '';
-    for (let i = 0; i < this.#currentSolutions.length; i++) {
-      if (this.#currentSolutions[i].word.toLowerCase() === solution.toLowerCase()) {
-        word = this.#currentSolutions[i].word;
-        this.#currentSolutions.splice(i, 1);
-      }
-    }
-    setTimeout(() => { 
-      const btn = document.getElementById(`submitBtn-${word}`);
-      if (btn !== null) btn.remove();
-    }, 50);
+    const submitted = solution.toLowerCase();
+    this.#currentSolutions = this.#currentSolutions.filter(
+      candidate => candidate.word.toLowerCase() !== submitted
+    );
   }
 
   /**
@@ -415,10 +422,9 @@ class Bot {
     if (wordString === '') return;
     const words = wordString.split(/,\s*/);
     for (let word of words) {
-      word = word.trim();
-      const letters = word.replaceAll(' ', '').replaceAll('-', '');
+      word = word.trim().replace(/\s+/g, ' ');
+      const letters = word.replace(/[\s-]/g, '').toLowerCase();
       if (letters === '') continue;
-      const wordArray = word.split(' ');
       const obj = {
           word: word,
           letters: letters,
@@ -426,10 +432,13 @@ class Bot {
           picked: 10000000000, //Prioritize custom words over official words
           difficulty: 1
       };
-      if (this.#words[wordArray.length] === undefined) this.#words[wordArray.length] = {};
-      if (this.#words[wordArray.length][letters.length] === undefined) this.#words[wordArray.length][letters.length] = [];
-      if (this.#words[wordArray.length][letters.length].findIndex((e) => e.word === word) === -1) {
-        this.#words[wordArray.length][letters.length].push(obj);
+      const wordCount = word.split(' ').length;
+      if (this.#words[wordCount] === undefined) this.#words[wordCount] = {};
+      if (this.#words[wordCount][letters.length] === undefined) this.#words[wordCount][letters.length] = [];
+      if (this.#words[wordCount][letters.length].findIndex(
+        existing => existing.word.toLowerCase() === word.toLowerCase()
+      ) === -1) {
+        this.#words[wordCount][letters.length].push(obj);
       }
     }
   }

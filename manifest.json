@@ -3,7 +3,7 @@
   "description": "Gives you potential answers on skribbl.io",
   "version": "1.6.7",
   "manifest_version": 3,
-  "author": "Smartjacky",
+  "author": "That_PR0",
   "background": {
     "service_worker": "background.js"
   },
@@ -24,7 +24,6 @@
     }
   ],
   "permissions": [
-    "activeTab",
     "storage"
   ],
   "host_permissions": [

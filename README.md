@@ -1,5 +1,7 @@
 # Skribblio Helper
 
+By [That_PR0](https://github.com/That-PR0)
+
 ## Description
 Skribblio Helper is a chrome extension that provides potential answers automatically to its users. It interprets the hints given by skribbl.io and finds all possible answers among 3600+ words.
 

@@ -4,11 +4,21 @@ Original by [Jacky Au Yeung](https://github.com/wlauyeung)
 Improved By [That_PR0](https://github.com/That-PR0)
 
 ## Description
+
 Original Skribbl.io Helper is a chrome extension that provides potential answers automatically to its users. It interprets the hints given by skribbl.io and finds all possible answers among 3600+ words.
 
 This is an improved version fixing some issues that i found while using the extension
 
+## Install from GitHub source
+
+1. Open the [GitHub repository](https://github.com/That-PR0/Skribbl.io-Helper-Improved) and choose **Code > Download ZIP**.
+2. Extract the downloaded ZIP file to a folder on your computer.
+3. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
+4. Click **Load unpacked** and select the extracted project folder containing `manifest.json`.
+5. Open or refresh Skribbl.io to use the extension.
+
 ## Features
+
 - Support for English, German, Spanish, Korean and French
 - Click on the word to have it submitted
 - Submitted words will be removed from the word list
@@ -20,4 +30,5 @@ This is an improved version fixing some issues that i found while using the exte
 - Support for custom word lists and have the ability to disable the official word list
 
 ## Original is available on Chrome Web Store
+
 https://chrome.google.com/webstore/detail/skribblio-helper/pnfncicapicbmndoelcfebipoibdackb

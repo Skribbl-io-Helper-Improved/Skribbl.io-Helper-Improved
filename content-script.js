@@ -1,7 +1,10 @@
 const currentWord = document.getElementById('game-word');
 const inputForm = document.querySelector('#game-chat > .chat-form');
-const inputChatReal = inputForm.querySelector('input');
-const inputChatFake = inputChatReal.cloneNode(true);
+const findChatInput = (form) => {
+  const inputs = Array.from(form.querySelectorAll('input:not([type="hidden"])'));
+  return inputs.find(input => input.getClientRects().length > 0) ?? inputs[0] ?? null;
+};
+const inputChatReal = findChatInput(inputForm);
 const submitBtn = document.createElement('button');
 const config = { attributes: true, childList: true, subtree: true };
 const language = document.querySelector('.container-name-lang > select');
@@ -11,22 +14,30 @@ const languages = {
 const wordBankURL = 'https://wlay.me/Skribblio-Word-Bank/';
 
 class Chat {
+  /** @type {HTMLInputElement} */
+  #input;
   /** @type {Element} */
-  #realChat
-  /** @type {Element} */
-  #fakeChat
-  /** @type {Element} */
-  #submitBtn
+  #submitBtn;
 
   /**
-   * @param {Element} realChatNode 
-   * @param {Element} fakeChatNode 
+   * @param {HTMLInputElement} inputNode
    * @param {Element} submitBtnNode 
    */
-  constructor(realChatNode, fakeChatNode, submitBtnNode) {
-    this.#realChat = realChatNode;
-    this.#fakeChat = fakeChatNode;
+  constructor(inputNode, submitBtnNode) {
+    this.#input = inputNode;
     this.#submitBtn = submitBtnNode;
+  }
+
+  setInput(inputNode) {
+    this.#input = inputNode;
+  }
+
+  isInput(node) {
+    return node === this.#input;
+  }
+
+  focus() {
+    this.#input.focus();
   }
 
   /**
@@ -34,8 +45,7 @@ class Chat {
    * @param {String} text Message
    */
   write(text) {
-    this.#realChat.value = text;
-    this.#fakeChat.value = text;
+    this.#input.value = text;
   }
 
   /**
@@ -56,7 +66,7 @@ class Chat {
    * Returns the text in the chat.
    */
   text() {
-    return this.#fakeChat.value;
+    return this.#input.value;
   }
 }
 
@@ -97,12 +107,11 @@ class Bot {
 
   /**
    * @param {Element} realChatNode 
-   * @param {Element} fakeChatNode 
    * @param {Element} submitBtn 
    * @param {Element} inputForm 
    */
-  constructor(realChatNode, fakeChatNode, submitBtn, inputForm, currentWord) {
-    this.#chat = new Chat(realChatNode, fakeChatNode, submitBtn);
+  constructor(realChatNode, submitBtn, inputForm, currentWord) {
+    this.#chat = new Chat(realChatNode, submitBtn);
     this.#inputForm = inputForm;
     this.#currentWord = currentWord;
     this.#indexMode = true;
@@ -186,6 +195,48 @@ class Bot {
     this.#suggContainer.append(submitBtn);
     this.#inputForm.parentNode.append(this.#sizeAdjuster);
 
+    const boundInputs = new WeakSet();
+    const bindChatInput = (chatInput) => {
+      if (boundInputs.has(chatInput)) return;
+      boundInputs.add(chatInput);
+      chatInput.addEventListener('input', () => {
+        if (!this.#chat.isInput(chatInput)) return;
+        const guess = this.#chat.text().trim();
+        if (this.#indexMode && /^\d+$/.test(guess)) return;
+        this.displaySolutions();
+      });
+      chatInput.addEventListener('keydown', (e) => {
+        if (!this.#chat.isInput(chatInput) || e.key !== 'Enter') return;
+        e.preventDefault();
+        const guess = this.#chat.text().trim();
+        const choices = this.#suggContainer.querySelectorAll('.solution');
+        if (this.#indexMode && /^\d+$/.test(guess)) {
+          const choice = choices[Number(guess)];
+          if (choice) this.submit(choice.dataset.word);
+        } else if (guess !== '') {
+          this.submit(guess);
+        }
+      });
+    };
+
+    const ensureChatUI = () => {
+      const form = document.querySelector('#game-chat > .chat-form');
+      if (!form) return;
+      const chatInput = findChatInput(form);
+      if (!chatInput) return;
+      this.#inputForm = form;
+      this.#chat.setInput(chatInput);
+      bindChatInput(chatInput);
+      if (this.#suggContainer.parentElement !== form) form.append(this.#suggContainer);
+      if (submitBtn.parentElement !== this.#suggContainer) this.#suggContainer.append(submitBtn);
+      if (form.parentElement && this.#sizeAdjuster.parentElement !== form.parentElement) {
+        form.parentElement.append(this.#sizeAdjuster);
+      }
+    };
+    ensureChatUI();
+    const chatUIObserver = new MutationObserver(ensureChatUI);
+    chatUIObserver.observe(document.body, { childList: true, subtree: true });
+
     const zoomInBtn = document.createElement('button');
     const zoomOutBtn = document.createElement('button');
     zoomInBtn.innerHTML = '+';
@@ -201,34 +252,12 @@ class Bot {
     this.#sizeAdjuster.append(zoomOutBtn);
     this.#sizeAdjuster.append(zoomInBtn);
     
-    realChatNode.after(inputChatFake);
-    realChatNode.style.display = 'none';
-    
-    fakeChatNode.addEventListener('input', (e) => {
-      const guess = fakeChatNode.value.trim();
-      if (this.#indexMode && /^\d+$/.test(guess)) return;
-      this.displaySolutions();
-    });
-    
-    fakeChatNode.addEventListener('keydown', (e) => {
-      if (e.key !== 'Enter') return;
-      e.preventDefault();
-      const guess = fakeChatNode.value.trim();
-      const choices = this.#suggContainer.querySelectorAll('.solution');
-      if (this.#indexMode && /^\d+$/.test(guess)) {
-        const choice = choices[Number(guess)];
-        if (choice) this.submit(choice.dataset.word);
-      } else if (guess !== '') {
-        this.submit(guess);
-      }
-    });
-    
     document.addEventListener('keydown', (e) => {
       const target = e.target;
       if (!(target instanceof Element)) return;
       if (e.code === 'Backspace' && e.shiftKey) {
         e.preventDefault();
-        fakeChatNode.focus();
+        this.#chat.focus();
         this.#chat.clear();
         this.displaySolutions();
       }
@@ -237,9 +266,9 @@ class Bot {
         e.preventDefault();
         choices[0].focus();
       }
-      if (e.key === 'Enter' && target !== fakeChatNode && !target.classList.contains('solution')) {
+      if (e.key === 'Enter' && !this.#chat.isInput(target) && !target.classList.contains('solution')) {
         e.preventDefault();
-        fakeChatNode.focus();
+        this.#chat.focus();
       }
     });
 
@@ -466,4 +495,4 @@ class Bot {
   }
 }
 
-const bot = new Bot(inputChatReal, inputChatFake, submitBtn, inputForm, currentWord);
+const bot = new Bot(inputChatReal, submitBtn, inputForm, currentWord);

@@ -1,4 +1,8 @@
-const currentWord = document.getElementById('game-word');
+const findCurrentWord = () => {
+  const nodes = Array.from(document.querySelectorAll('#game-word'));
+  return nodes.find(node => node.getClientRects().length > 0) ?? nodes[0] ?? null;
+};
+const currentWord = findCurrentWord();
 const inputForm = document.querySelector('#game-chat > .chat-form');
 const findChatInput = (form) => {
   const inputs = Array.from(form.querySelectorAll('input:not([type="hidden"])'));
@@ -127,13 +131,12 @@ class Bot {
     this.#minSuggSize = 0.4;
 
 
+    let lastObservedClue = this.getCurrentWord();
     const updateSuggestion = () => {
       const word = this.getCurrentWord();
-      let occurrences = 0;
-      for (let i = 0; i < word.length; i++) {
-        if (word.charAt(i) === '_') occurrences++;
-      }
-      if (occurrences === word.length) this.#submittedWords = [];
+      lastObservedClue = word;
+      const letters = word.replace(/[\s-]/g, '');
+      if (letters.length > 0 && /^[_?]+$/.test(letters)) this.#submittedWords = [];
       this.updateSolutions();
     };
 
@@ -142,24 +145,51 @@ class Bot {
       chat.scrollTo(0, chat.scrollHeight);
     }
     
-    const hintObserver = new MutationObserver(updateSuggestion);
+    const hintObserver = new MutationObserver(() => {
+      if (this.getCurrentWord() !== lastObservedClue) updateSuggestion();
+    });
+    const checkCurrentClue = () => {
+      const currentWordNode = findCurrentWord();
+      if (!currentWordNode) return;
+      if (currentWordNode !== this.#currentWord) {
+        this.#currentWord = currentWordNode;
+        hintObserver.disconnect();
+        hintObserver.observe(currentWordNode, config);
+        updateSuggestion();
+        return;
+      }
+      if (this.getCurrentWord() !== lastObservedClue) updateSuggestion();
+    };
+    setInterval(checkCurrentClue, 500);
     const chatObserver = new MutationObserver(scrollChat);
     this.#suggContainer = document.createElement('div');
     this.#sizeAdjuster = document.createElement('div');
     
     const loadOfficialWordList = () => {
       const requestedLanguage = this.#language;
-      fetch(`${wordBankURL}words_${requestedLanguage}_v1.0.0.json`)
+      const fetchWordList = () => fetch(`${wordBankURL}words_${requestedLanguage}_v1.0.0.json`)
         .then(response => {
           if (!response.ok) throw new Error(`Word list request failed: ${response.status}`);
           return response.json();
-        })
-        .then(data => {
-          if (requestedLanguage !== this.#language) return;
-          this.#officialWords = data;
-          this.updateWordList();
-        })
-        .catch(error => console.error('Unable to load the official word list.', error));
+        });
+
+      chrome.runtime.sendMessage({
+        type: 'skribblio-helper:get-word-list',
+        language: requestedLanguage
+      }).then(response => {
+        if (response?.wordList) return response.wordList;
+        throw new Error(response?.error ?? 'The background returned no word list.');
+      }).catch(error => {
+        console.warn('Background word-list request failed; retrying directly.', error);
+        return fetchWordList();
+      }).then(wordList => {
+        if (!wordList || typeof wordList !== 'object' || Array.isArray(wordList)) {
+          throw new Error('The official word list has an invalid response.');
+        }
+        if (requestedLanguage !== this.#language) return;
+        this.#officialWords = wordList;
+        this.updateWordList();
+      }).catch(error => console.error('Unable to load the official word list.', error));
     };
     loadOfficialWordList();
     chrome.storage.sync.get(['customWL']).then(result => {
@@ -188,6 +218,7 @@ class Bot {
   
     hintObserver.observe(this.#currentWord, config);
     chatObserver.observe(document.querySelector('.chat-content'), config);
+    this.#suggContainer.id = 'skribblio-helper-suggestions';
     this.#suggContainer.setAttribute('class', 'suggestions');
     this.#sizeAdjuster.setAttribute('class', 'size-adjuster');
     this.#inputForm.append(this.#suggContainer);
@@ -204,7 +235,7 @@ class Bot {
         const guess = this.#chat.text().trim();
         if (this.#indexMode && /^\d+$/.test(guess)) return;
         this.displaySolutions();
-      });
+      }, true);
       chatInput.addEventListener('keydown', (e) => {
         if (!this.#chat.isInput(chatInput) || e.key !== 'Enter') return;
         e.preventDefault();
@@ -287,8 +318,10 @@ class Bot {
       if (!isNaN(mode)) this.changeSortingMode(mode);
     });
     chrome.storage.sync.get(["enableOfficialWL"]).then((result) => {
+      if (typeof result.enableOfficialWL !== 'boolean') return;
       this.#useOfficialWL = result.enableOfficialWL;
-    });
+      this.updateWordList();
+    }).catch(error => console.error('Unable to load official word-list setting.', error));
   }
   
   /**
@@ -298,12 +331,27 @@ class Bot {
    * @returns {String} A clue interruptable by findSolutions()
    */
   unwrapClue(node) {
-    const hints = node.childNodes[2].firstChild.childNodes;
-    let clue = '';
-    for (let i = 0; i < hints.length - 1; i++) {
-      clue += hints.item(i).textContent;
+    const container = node.querySelector('.hints > .container')
+      ?? node.querySelector('.hints .container')
+      ?? node.querySelector('.hints');
+    if (!container) return '';
+
+    const hints = Array.from(container.querySelectorAll('.hint'))
+      .filter(hint => !hint.closest('.typo-hints-overlay'))
+      .map(hint => hint.textContent);
+    const lengths = container.querySelector('.word-length')
+      ?.textContent.trim().split(/\s+/).map(Number);
+    if (!lengths || lengths.some(length => !Number.isInteger(length) || length <= 0)
+      || lengths.reduce((total, length) => total + length, 0) !== hints.length) {
+      return hints.join('');
     }
-    return clue;
+
+    let offset = 0;
+    return lengths.map(length => {
+      const word = hints.slice(offset, offset + length).join('');
+      offset += length;
+      return word;
+    }).join(' ');
   }
 
   /**

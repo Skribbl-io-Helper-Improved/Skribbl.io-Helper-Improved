@@ -2,8 +2,9 @@
   display: grid;
 }
 
-div.suggestions {
-  background-color: #EEEEEE;
+#game-chat #skribblio-helper-suggestions {
+  background-color: #EEEEEE !important;
+  color: black !important;
   margin-top: 5px;
   display: flex;
   padding: 0.5rem;
@@ -13,15 +14,15 @@ div.suggestions {
   overflow-y: scroll;
 }
 
-div.suggestions > button {
+#game-chat #skribblio-helper-suggestions > button {
   visibility: hidden;
 }
 
-div.solution {
+#game-chat #skribblio-helper-suggestions > .solution {
   padding: 0.7rem 0.5rem;
   border-radius: 3px;
-  background-color: #ABABAB;
-  color: black;
+  background-color: #ABABAB !important;
+  color: black !important;
   cursor: pointer;
   margin: 3px;
   font-weight: bold;
@@ -30,17 +31,17 @@ div.solution {
   position: relative;
 }
 
-div.solution:hover {
-  background-color: #888888;
+#game-chat #skribblio-helper-suggestions > .solution:hover {
+  background-color: #888888 !important;
 }
 
-div.solution > span {
+#game-chat #skribblio-helper-suggestions > .solution > span {
   position: absolute;
   bottom: 0px;
   right: 0px;
   padding: 1px 5px;
-  background-color: black;
-  color: #EEEEEE;
+  background-color: black !important;
+  color: #EEEEEE !important;
   border-radius: 3px;
   font-size: 0.4rem;
   display:block;

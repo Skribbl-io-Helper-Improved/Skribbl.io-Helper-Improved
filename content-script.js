@@ -178,6 +178,14 @@ class Bot {
     const chatObserver = new MutationObserver(scrollChat);
     this.#suggContainer = document.createElement("div");
     this.#sizeAdjuster = document.createElement("div");
+    const applyTheme = (theme) => {
+      const selectedTheme = ["light", "dark", "catppuccin"].includes(theme)
+        ? theme
+        : "light";
+      this.#suggContainer.dataset.theme = selectedTheme;
+      this.#sizeAdjuster.dataset.theme = selectedTheme;
+    };
+    applyTheme("light");
 
     const loadOfficialWordList = () => {
       const requestedLanguage = this.#language;
@@ -248,6 +256,8 @@ class Bot {
         } else if (key === "enableOfficialWL") {
           this.#useOfficialWL = changes[key].newValue;
           this.updateWordList();
+        } else if (key === "theme") {
+          applyTheme(changes[key].newValue);
         }
       }
     });
@@ -386,6 +396,10 @@ class Bot {
     chrome.storage.sync.get(["indexMode"]).then((result) => {
       this.changeIndexMode(result.indexMode);
     });
+    chrome.storage.sync
+      .get(["theme"])
+      .then((result) => applyTheme(result.theme))
+      .catch((error) => console.error("Unable to load theme setting.", error));
     chrome.storage.sync.get(["sortingMode"]).then((result) => {
       const mode = parseInt(result.sortingMode);
       if (!isNaN(mode)) this.changeSortingMode(mode);

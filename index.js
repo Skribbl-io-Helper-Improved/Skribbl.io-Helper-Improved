@@ -4,6 +4,8 @@
   const sortingModeNode = document.getElementById("sortingMode");
   const customWLNode = document.getElementById("customWL");
   const enableOfficialWLNode = document.getElementById("enableOfficialWL");
+  const themeNode = document.getElementById("theme");
+  const themes = new Set(["light", "dark", "catppuccin"]);
   const resizeCustomWords = () => {
     const maxHeight = 210;
     customWLNode.style.height = "auto";
@@ -14,12 +16,14 @@
   };
   document.getElementById("version").textContent = `v${manifestData.version}`;
   chrome.storage.sync
-    .get(["indexMode", "sortingMode", "customWL", "enableOfficialWL"])
+    .get(["indexMode", "sortingMode", "customWL", "enableOfficialWL", "theme"])
     .then((result) => {
       indexModeNode.checked = result.indexMode;
       sortingModeNode.value = result.sortingMode;
       customWLNode.value = result.customWL;
       enableOfficialWLNode.checked = result.enableOfficialWL;
+      themeNode.value = themes.has(result.theme) ? result.theme : "light";
+      document.body.dataset.theme = themeNode.value;
       resizeCustomWords();
     })
     .catch((error) => console.error("Unable to load settings.", error));
@@ -36,6 +40,10 @@
   customWLNode.addEventListener("input", resizeCustomWords);
   enableOfficialWLNode.addEventListener("click", () => {
     chrome.storage.sync.set({ enableOfficialWL: enableOfficialWLNode.checked });
+  });
+  themeNode.addEventListener("change", () => {
+    document.body.dataset.theme = themeNode.value;
+    chrome.storage.sync.set({ theme: themeNode.value });
   });
 
   document.getElementById("clearWL").addEventListener("click", () => {

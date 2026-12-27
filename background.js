@@ -45,6 +45,7 @@ const defaultSettings = {
   sortingMode: 0,
   customWL: "",
   enableOfficialWL: true,
+  theme: "light",
 };
 
 chrome.storage.sync.get(Object.keys(defaultSettings), (result) => {

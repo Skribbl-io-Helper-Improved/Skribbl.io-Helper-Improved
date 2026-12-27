@@ -28,6 +28,7 @@ This is an improved version fixing some issues that i found while using the exte
 - Pressing the shift and backspace key will return to chat and clears it
 - Change between 4 sorting orders (Alphabetical, Most Picked, Difficulty, Mixed)
 - Support for custom word lists and have the ability to disable the official word list
+- Choose Light, Dark, or Catppuccin themes for the popup and suggestion list
 
 ## Original is available on Chrome Web Store
 

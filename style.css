@@ -3,8 +3,14 @@
 }
 
 #game-chat #skribblio-helper-suggestions {
-  background-color: #eeeeee !important;
-  color: black !important;
+  --suggestions-bg: #eeeeee;
+  --suggestions-color: black;
+  --solution-bg: #ababab;
+  --solution-hover: #888888;
+  --badge-bg: black;
+  --badge-color: #eeeeee;
+  background-color: var(--suggestions-bg) !important;
+  color: var(--suggestions-color) !important;
   margin-top: 5px;
   display: flex;
   padding: 0.5rem;
@@ -14,6 +20,24 @@
   overflow-y: scroll;
 }
 
+#game-chat #skribblio-helper-suggestions[data-theme="dark"] {
+  --suggestions-bg: #202124;
+  --suggestions-color: #e8eaed;
+  --solution-bg: #3c4043;
+  --solution-hover: #5f6368;
+  --badge-bg: #8ab4f8;
+  --badge-color: #202124;
+}
+
+#game-chat #skribblio-helper-suggestions[data-theme="catppuccin"] {
+  --suggestions-bg: #1e1e2e;
+  --suggestions-color: #cdd6f4;
+  --solution-bg: #45475a;
+  --solution-hover: #585b70;
+  --badge-bg: #cba6f7;
+  --badge-color: #1e1e2e;
+}
+
 #game-chat #skribblio-helper-suggestions > button {
   visibility: hidden;
 }
@@ -21,8 +45,8 @@
 #game-chat #skribblio-helper-suggestions > .solution {
   padding: 0.7rem 0.5rem;
   border-radius: 3px;
-  background-color: #ababab !important;
-  color: black !important;
+  background-color: var(--solution-bg) !important;
+  color: var(--suggestions-color) !important;
   cursor: pointer;
   margin: 3px;
   font-weight: bold;
@@ -32,7 +56,7 @@
 }
 
 #game-chat #skribblio-helper-suggestions > .solution:hover {
-  background-color: #888888 !important;
+  background-color: var(--solution-hover) !important;
 }
 
 #game-chat #skribblio-helper-suggestions > .solution > span {
@@ -40,8 +64,8 @@
   bottom: 0px;
   right: 0px;
   padding: 1px 5px;
-  background-color: black !important;
-  color: #eeeeee !important;
+  background-color: var(--badge-bg) !important;
+  color: var(--badge-color) !important;
   border-radius: 3px;
   font-size: 0.4rem;
   display: block;
@@ -56,7 +80,18 @@ div.size-adjuster {
 div.size-adjuster > button {
   padding: 0rem 0.3rem;
   margin: 0 0.3rem 0 0.3rem;
-  color: black;
+  color: var(--adjuster-color, black);
+  background-color: var(--adjuster-bg, #eee);
+}
+
+div.size-adjuster[data-theme="dark"] > button {
+  --adjuster-color: #e8eaed;
+  --adjuster-bg: #3c4043;
+}
+
+div.size-adjuster[data-theme="catppuccin"] > button {
+  --adjuster-color: #cdd6f4;
+  --adjuster-bg: #45475a;
 }
 
 button {

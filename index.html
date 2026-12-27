@@ -8,80 +8,132 @@
       rel="stylesheet"
     />
     <style>
+      * {
+        box-sizing: border-box;
+      }
       body {
         font-family: "Nunito", sans-serif;
+        width: 560px;
+        margin: 0;
+        background-color: #f2f3f5;
+        color: #282929;
       }
-      a,
-      a:link {
+      a {
         color: royalblue;
         text-decoration: none;
       }
-      div.main-content {
+      .main-content {
+        display: grid;
+        grid-template-columns: 180px minmax(0, 1fr);
+        gap: 12px;
+        padding: 14px;
+      }
+      .intro-card,
+      .settings-card {
+        min-width: 0;
+        padding: 16px;
+        background-color: #fff;
+        border: 1px solid #dedfe2;
+        border-radius: 10px;
+      }
+      .intro-card {
         display: flex;
-      }
-      div.main-content > div {
-        padding: 1rem 1rem;
-      }
-      div.main-content > div:first-child {
+        flex-direction: column;
+        align-items: center;
+        justify-content: center;
         text-align: center;
       }
-      div.main-content > div:first-child > img {
-        border-radius: 1000px;
-        width: 100px;
+      .intro-card img {
+        width: 84px;
+        border-radius: 50%;
       }
-      div.main-content > div:last-child {
-        min-width: 280px;
-      }
-      div.main-content > div:last-child > table {
-        width: 100%;
-        border-spacing: 0 1em;
-        border-collapse: collapse;
-      }
-      div.main-content > div:last-child > table td:last-child > * {
-        float: right;
-      }
-      div.main-content > div:last-child > h2 {
+      .settings-card h2 {
         border-left: 5px solid #282929;
-        padding-left: 0.5rem;
-      }
-      div.cwl-container {
-        display: flex;
-      }
-      div.cwl-container button {
-        border: 1px solid gray;
-        border-left: none;
-        color: crimson;
-        border-radius: 0 3px 3px 0;
-        cursor: pointer;
-        background-color: rgb(222, 222, 222);
-      }
-      div.cwl-container button:hover {
-        background-color: rgb(200, 200, 200);
-      }
-      div.cwl-container button:active {
-        background-color: #ababab;
+        padding-left: 10px;
+        margin: 0 0 10px;
       }
       #title {
-        margin-bottom: 0;
+        margin: 8px 0 0;
+        font-size: 19px;
+      }
+      .version {
+        display: inline-block;
+        margin-top: 4px;
+        color: #666;
+        font-size: 12px;
+      }
+      .intro-card h3 {
+        margin: 12px 0 0;
+        font-size: 14px;
+      }
+      .setting-row {
+        display: flex;
+        min-height: 40px;
+        align-items: center;
+        justify-content: space-between;
+        gap: 12px;
+        padding: 8px 0;
+        border-bottom: 1px solid #ececef;
+      }
+      .setting-row input[type="checkbox"] {
+        accent-color: royalblue;
+      }
+      .setting-row select {
+        max-width: 130px;
+      }
+      .setting-row select,
+      #customWL {
+        border: 1px solid #c9cbd0;
+        border-radius: 6px;
+        background-color: #fff;
+        color: inherit;
+        font: inherit;
+      }
+      .setting-row select {
+        padding: 5px 8px;
+      }
+      .custom-words {
+        display: grid;
+        gap: 7px;
+        padding-top: 12px;
       }
       #customWL {
-        border: 1px solid gray;
-        border-right: none;
-        width: 110px;
-        border-radius: 3px 0 0 3px;
-        padding: 0 5px;
+        width: 100%;
+        min-height: 58px;
+        max-height: 210px;
+        padding: 8px;
+        line-height: 1.4;
+        resize: none;
+        overflow-y: hidden;
       }
-      #customWL:focus {
-        outline: none;
+      #customWL:focus,
+      .setting-row select:focus {
+        border-color: royalblue;
+        outline: 2px solid rgb(65 105 225 / 18%);
+      }
+      #clearWL {
+        justify-self: end;
+        padding: 6px 10px;
+        border: 1px solid #d2d3d6;
+        border-radius: 6px;
+        color: crimson;
+        cursor: pointer;
+        background-color: #eee;
+      }
+      #clearWL:hover {
+        background-color: #dedede;
+      }
+      #clearWL:active {
+        background-color: #ababab;
       }
     </style>
   </head>
   <body>
     <div class="main-content">
-      <div>
+      <section class="intro-card">
         <img src="images/icon128.png" />
         <h2 id="title">Skribbl.io Helper Improved</h2>
-        <span id="version"></span>
+        <span id="version" class="version"></span>
         <h3>
           By
           <a
@@ -91,56 +143,38 @@
             >That_PR0</a
           >
         </h3>
-      </div>
-      <div>
+      </section>
+      <section class="settings-card">
         <h2>Settings</h2>
-        <table>
-          <tr>
-            <td>
-              <label for="enableOfficialWL">Use official word list</label>
-            </td>
-            <td>
-              <input type="checkbox" id="enableOfficialWL" />
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <label for="indexMode">Submit with number</label>
-            </td>
-            <td>
-              <input type="checkbox" id="indexMode" />
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <label for="sortingMode">Sorting order</label>
-            </td>
-            <td>
-              <select id="sortingMode">
-                <option value="0">Alphabetical</option>
-                <option value="1">Picked Times</option>
-                <option value="2">Difficulty</option>
-                <option value="3">Mixed</option>
-              </select>
-            </td>
-          </tr>
-          <tr>
-            <td>
-              <label for="customWL">Custom Words</label>
-            </td>
-            <td>
-              <div class="cwl-container">
-                <input
-                  id="customWL"
-                  type="text"
-                  placeholder="Tea, Coffee, Boba"
-                />
-                <button id="clearWL">x</button>
-              </div>
-            </td>
-          </tr>
-        </table>
-      </div>
+        <label class="setting-row" for="enableOfficialWL">
+          <span>Use official word list</span>
+          <input type="checkbox" id="enableOfficialWL" />
+        </label>
+        <label class="setting-row" for="indexMode">
+          <span>Submit with number</span>
+          <input type="checkbox" id="indexMode" />
+        </label>
+        <label class="setting-row" for="sortingMode">
+          <span>Sorting order</span>
+          <select id="sortingMode">
+            <option value="0">Alphabetical</option>
+            <option value="1">Picked Times</option>
+            <option value="2">Difficulty</option>
+            <option value="3">Mixed</option>
+          </select>
+        </label>
+        <div class="custom-words">
+          <label for="customWL">Custom words</label>
+          <textarea
+            id="customWL"
+            rows="2"
+            placeholder="Tea, Coffee, Boba"
+          ></textarea>
+          <button id="clearWL" type="button" aria-label="Clear custom words">
+            Clear
+          </button>
+        </div>
+      </section>
     </div>
     <script src="index.js"></script>
   </body>

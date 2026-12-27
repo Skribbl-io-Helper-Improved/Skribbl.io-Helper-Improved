@@ -11,7 +11,7 @@ This is an improved version fixing some issues that i found while using the exte
 
 ## Install from GitHub source
 
-1. Open the [GitHub repository](https://github.com/That-PR0/Skribbl.io-Helper-Improved) and choose **Code > Download ZIP** or _Download it from the [latest release](https://github.com/That-PR0/Skribbl.io-Helper-Improved/releases/latest)_.
+1. Open the [GitHub repository](https://github.com/That-PR0/Skribbl.io-Helper-Improved) and choose **Code > Download ZIP** or **Download it from the [latest release](https://github.com/That-PR0/Skribbl.io-Helper-Improved/releases/latest)**.
 2. Extract the downloaded ZIP file to a folder on your computer.
 3. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
 4. Click **Load unpacked** and select the extracted project folder containing `manifest.json`.

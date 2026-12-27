@@ -7,7 +7,7 @@ Improved By [That_PR0](https://github.com/That-PR0)
 
 Original Skribbl.io Helper is a chrome extension that provides potential answers automatically to its users. It interprets the hints given by skribbl.io and finds all possible answers among 3600+ words.
 
-This is an improved version fixing some issues that i found while using the extension
+This is an improved version fixing some issues that I found while using the extension and adding new features.
 
 ## Install from GitHub source
 

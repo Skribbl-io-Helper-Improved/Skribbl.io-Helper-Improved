@@ -3,7 +3,7 @@
 }
 
 #game-chat #skribblio-helper-suggestions {
-  background-color: #EEEEEE !important;
+  background-color: #eeeeee !important;
   color: black !important;
   margin-top: 5px;
   display: flex;
@@ -21,7 +21,7 @@
 #game-chat #skribblio-helper-suggestions > .solution {
   padding: 0.7rem 0.5rem;
   border-radius: 3px;
-  background-color: #ABABAB !important;
+  background-color: #ababab !important;
   color: black !important;
   cursor: pointer;
   margin: 3px;
@@ -41,10 +41,10 @@
   right: 0px;
   padding: 1px 5px;
   background-color: black !important;
-  color: #EEEEEE !important;
+  color: #eeeeee !important;
   border-radius: 3px;
   font-size: 0.4rem;
-  display:block;
+  display: block;
 }
 
 div.size-adjuster {

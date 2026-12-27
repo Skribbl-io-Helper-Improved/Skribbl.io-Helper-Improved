@@ -1,9 +1,9 @@
-const wordListURL = 'https://wlay.me/Skribblio-Word-Bank/';
-const supportedWordListLanguages = new Set(['en', 'de', 'es', 'fr', 'kr']);
+const wordListURL = "https://wlay.me/Skribblio-Word-Bank/";
+const supportedWordListLanguages = new Set(["en", "de", "es", "fr", "kr"]);
 const wordListCache = new Map();
 
 chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
-  if (message?.type !== 'skribblio-helper:get-word-list') return;
+  if (message?.type !== "skribblio-helper:get-word-list") return;
 
   const language = message.language;
   if (!supportedWordListLanguages.has(language)) {
@@ -17,44 +17,43 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
   }
 
   fetch(`${wordListURL}words_${language}_v1.0.0.json`)
-    .then(response => {
-      if (!response.ok) throw new Error(`Word list request failed: ${response.status}`);
+    .then((response) => {
+      if (!response.ok)
+        throw new Error(`Word list request failed: ${response.status}`);
       return response.json();
     })
-    .then(wordList => {
-      if (!wordList || typeof wordList !== 'object' || Array.isArray(wordList)) {
-        throw new Error('The official word list has an invalid format.');
+    .then((wordList) => {
+      if (
+        !wordList ||
+        typeof wordList !== "object" ||
+        Array.isArray(wordList)
+      ) {
+        throw new Error("The official word list has an invalid format.");
       }
       wordListCache.set(language, wordList);
       sendResponse({ wordList });
     })
-    .catch(error => {
+    .catch((error) => {
       console.error(`Unable to load the ${language} word list.`, error);
       sendResponse({ error: error.message });
     });
   return true;
 });
 
-chrome.storage.sync.get('indexMode', result => {
-  if (result.indexMode === undefined) {
-    chrome.storage.sync.set({ indexMode: true });
-  }
-});
+const defaultSettings = {
+  indexMode: true,
+  sortingMode: 0,
+  customWL: "",
+  enableOfficialWL: true,
+};
 
-chrome.storage.sync.get('sortingMode', result => {
-  if (result.sortingMode === undefined) {
-    chrome.storage.sync.set({ sortingMode: 0 });
-  }
-});
-
-chrome.storage.sync.get('customWL', result => {
-  if (result.customWL === undefined) {
-    chrome.storage.sync.set({ customWL: '' });
-  }
-});
-
-chrome.storage.sync.get('enableOfficialWL', result => {
-  if (result.enableOfficialWL === undefined) {
-    chrome.storage.sync.set({ enableOfficialWL: true });
+chrome.storage.sync.get(Object.keys(defaultSettings), (result) => {
+  const missingSettings = Object.fromEntries(
+    Object.entries(defaultSettings).filter(
+      ([key]) => result[key] === undefined,
+    ),
+  );
+  if (Object.keys(missingSettings).length > 0) {
+    chrome.storage.sync.set(missingSettings);
   }
 });

@@ -1,12 +1,18 @@
-<!DOCTYPE html>
+<!doctype html>
 <html>
   <head>
-    <link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin><link href="https://fonts.googleapis.com/css2?family=Nunito:wght@200;300;400;500&display=swap" rel="stylesheet">
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Nunito:wght@200;300;400;500&display=swap"
+      rel="stylesheet"
+    />
     <style>
       body {
-        font-family: 'Nunito', sans-serif;
+        font-family: "Nunito", sans-serif;
       }
-      a, a:link {
+      a,
+      a:link {
         color: royalblue;
         text-decoration: none;
       }
@@ -19,7 +25,7 @@
       div.main-content > div:first-child {
         text-align: center;
       }
-      div.main-content > div:first-child > img{
+      div.main-content > div:first-child > img {
         border-radius: 1000px;
         width: 100px;
       }
@@ -29,7 +35,7 @@
       div.main-content > div:last-child > table {
         width: 100%;
         border-spacing: 0 1em;
-        border-collapse: collapse; 
+        border-collapse: collapse;
       }
       div.main-content > div:last-child > table td:last-child > * {
         float: right;
@@ -39,7 +45,7 @@
         padding-left: 0.5rem;
       }
       div.cwl-container {
-        display:flex;
+        display: flex;
       }
       div.cwl-container button {
         border: 1px solid gray;
@@ -76,7 +82,15 @@
         <img src="images/icon128.png" />
         <h2 id="title">Skribbl.io Helper Improved</h2>
         <span id="version"></span>
-        <h3>By <a href="https://github.com/That-PR0" target="_blank" rel="noopener noreferrer">That_PR0</a></h3>
+        <h3>
+          By
+          <a
+            href="https://github.com/That-PR0"
+            target="_blank"
+            rel="noopener noreferrer"
+            >That_PR0</a
+          >
+        </h3>
       </div>
       <div>
         <h2>Settings</h2>
@@ -86,7 +100,7 @@
               <label for="enableOfficialWL">Use official word list</label>
             </td>
             <td>
-              <input type="checkbox" id="enableOfficialWL">
+              <input type="checkbox" id="enableOfficialWL" />
             </td>
           </tr>
           <tr>
@@ -94,7 +108,7 @@
               <label for="indexMode">Submit with number</label>
             </td>
             <td>
-              <input type="checkbox" id="indexMode">
+              <input type="checkbox" id="indexMode" />
             </td>
           </tr>
           <tr>
@@ -116,7 +130,11 @@
             </td>
             <td>
               <div class="cwl-container">
-                <input id="customWL" type="text" placeholder="Tea, Coffee, Boba" />
+                <input
+                  id="customWL"
+                  type="text"
+                  placeholder="Tea, Coffee, Boba"
+                />
                 <button id="clearWL">x</button>
               </div>
             </td>

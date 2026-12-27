@@ -1,7 +1,7 @@
 {
   "name": "Skribbl.io Helper Improved",
   "description": "Gives you potential answers on skribbl.io",
-  "version": "1.1",
+  "version": "1.2",
   "manifest_version": 3,
   "author": "That_PR0",
   "background": {
@@ -12,23 +12,13 @@
   },
   "content_scripts": [
     {
-      "matches": [
-        "https://skribbl.io/*"
-      ],
-      "css": [
-        "style.css"
-      ],
-      "js": [
-        "content-script.js"
-      ]
+      "matches": ["https://skribbl.io/*"],
+      "css": ["style.css"],
+      "js": ["content-script.js"]
     }
   ],
-  "permissions": [
-    "storage"
-  ],
-  "host_permissions": [
-    "https://wlay.me/Skribblio-Word-Bank/*"
-  ],
+  "permissions": ["storage"],
+  "host_permissions": ["https://wlay.me/Skribblio-Word-Bank/*"],
   "icons": {
     "16": "images/icon16.png",
     "32": "images/icon32.png",

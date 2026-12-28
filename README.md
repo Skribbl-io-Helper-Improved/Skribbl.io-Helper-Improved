@@ -9,9 +9,13 @@ Original Skribbl.io Helper is a chrome extension that provides potential answers
 
 This is an improved version fixing some issues that I found while using the extension and adding new features.
 
+## Download from the website
+
+You can download the latest extension build from the [official website](https://skribbl-io-helper-improved.github.io/). Choose the CRX for a quick install or the ZIP to install it manually.
+
 ## Install from GitHub source
 
-1. Open the [GitHub repository](https://github.com/That-PR0/Skribbl.io-Helper-Improved) and choose **Code > Download ZIP** or **Download it from the [latest release](https://github.com/That-PR0/Skribbl.io-Helper-Improved/releases/latest)**.
+1. Open the [GitHub repository](https://github.com/That-PR0/Skribbl.io-Helper-Improved) and choose **Code > Download ZIP**.
 2. Extract the downloaded ZIP file to a folder on your computer.
 3. In Chrome, open `chrome://extensions` and turn on **Developer mode**.
 4. Click **Load unpacked** and select the extracted project folder containing `manifest.json`.

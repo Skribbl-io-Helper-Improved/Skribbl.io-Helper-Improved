@@ -108,7 +108,7 @@ class Bot {
   /** @type {Number} */
   #sortingMode;
   #currentSolutions = [];
-  /** @type {String[]} */
+  /** @type {Set<String>} */
   #submittedWords;
   /** @type {String} */
   #customWLString;
@@ -134,7 +134,7 @@ class Bot {
     this.#sortingMode = 3;
     this.#words = {};
     this.#officialWords = {};
-    this.#submittedWords = [];
+    this.#submittedWords = new Set();
     this.#customWLString = "";
     this.#language =
       languages[language.value] === undefined
@@ -150,15 +150,48 @@ class Bot {
       lastObservedClue = word;
       const letters = word.replace(/[\s-]/g, "");
       if (letters.length > 0 && /^[_?]+$/.test(letters))
-        this.#submittedWords = [];
+        this.#submittedWords.clear();
       this.updateSolutions();
     };
 
     const scrollChat = () => {
       const chat = document.querySelector(".chat-content");
-      chat.scrollTo(0, chat.scrollHeight);
+      if (chat) chat.scrollTo(0, chat.scrollHeight);
     };
 
+    const processedChatMessages = new WeakMap();
+    const processChatMessage = (message) => {
+      const playerName = message.querySelector(":scope > b");
+      const guessNode = message.querySelector(":scope > span");
+      const guess = guessNode?.textContent.trim();
+      if (!playerName || !guess) return false;
+
+      const normalizedGuess = guess.toLowerCase();
+      if (processedChatMessages.get(message) === normalizedGuess) return false;
+      processedChatMessages.set(message, normalizedGuess);
+      if (this.#submittedWords.has(normalizedGuess)) return false;
+      this.#submittedWords.add(normalizedGuess);
+
+      const previousCount = this.#currentSolutions.length;
+      this.removeSolution(guess);
+      return this.#currentSolutions.length !== previousCount;
+    };
+    const processChatNode = (node) => {
+      const element = node instanceof Element ? node : node.parentElement;
+      if (!element) return false;
+
+      let suggestionsChanged = false;
+      const message = element.closest(".chat-content > p");
+      if (message) suggestionsChanged = processChatMessage(message);
+      if (node instanceof Element) {
+        node.querySelectorAll(".chat-content > p").forEach((nestedMessage) => {
+          suggestionsChanged =
+            processChatMessage(nestedMessage) || suggestionsChanged;
+        });
+      }
+      return suggestionsChanged;
+    };
+    let observedChatContent = null;
     const hintObserver = new MutationObserver(() => {
       if (this.getCurrentWord() !== lastObservedClue) updateSuggestion();
     });
@@ -175,7 +208,37 @@ class Bot {
       if (this.getCurrentWord() !== lastObservedClue) updateSuggestion();
     };
     setInterval(checkCurrentClue, 500);
-    const chatObserver = new MutationObserver(scrollChat);
+    const handleChatMutations = (mutations) => {
+      if (mutations.some((mutation) => mutation.type === "childList"))
+        scrollChat();
+      let suggestionsChanged = false;
+      for (const mutation of mutations) {
+        if (mutation.type === "characterData") {
+          suggestionsChanged =
+            processChatNode(mutation.target) || suggestionsChanged;
+        }
+        for (const node of mutation.addedNodes) {
+          suggestionsChanged = processChatNode(node) || suggestionsChanged;
+        }
+      }
+      if (suggestionsChanged) this.displaySolutions();
+    };
+    const chatObserver = new MutationObserver(handleChatMutations);
+    const observeChatContent = () => {
+      const chatContent = document.querySelector(".chat-content");
+      if (chatContent === observedChatContent) return;
+      const pendingMutations = chatObserver.takeRecords();
+      if (pendingMutations.length > 0) handleChatMutations(pendingMutations);
+      chatObserver.disconnect();
+      observedChatContent = chatContent;
+      if (chatContent) {
+        chatObserver.observe(chatContent, {
+          childList: true,
+          subtree: true,
+          characterData: true,
+        });
+      }
+    };
     this.#suggContainer = document.createElement("div");
     this.#sizeAdjuster = document.createElement("div");
     const applyTheme = (theme) => {
@@ -233,17 +296,15 @@ class Bot {
         );
     };
     loadOfficialWordList();
-    chrome.storage.sync
-      .get(["customWL"])
-      .then((result) => {
-        this.#customWLString = result.customWL ?? "";
-        this.updateWordList();
-      })
-      .catch((error) => console.error("Unable to load custom words.", error));
 
-    chrome.storage.onChanged.addListener((changes, namespace) => {
+    chrome.storage.onChanged.addListener((changes, areaName) => {
+      if (areaName !== "sync") return;
       for (const key of Object.keys(changes)) {
         if (key === "indexMode") {
+          if (typeof changes[key].newValue !== "boolean") {
+            console.error("Ignoring invalid index mode setting.");
+            continue;
+          }
           this.changeIndexMode(changes[key].newValue);
           this.displaySolutions();
         } else if (key === "sortingMode") {
@@ -251,9 +312,21 @@ class Bot {
           if (!isNaN(mode)) this.changeSortingMode(mode);
           this.updateSolutions();
         } else if (key === "customWL") {
-          this.#customWLString = changes[key].newValue;
+          const customWL = changes[key].newValue;
+          if (customWL === undefined || customWL === null) {
+            this.#customWLString = "";
+          } else if (typeof customWL === "string") {
+            this.#customWLString = customWL;
+          } else {
+            console.error("Ignoring invalid custom word-list setting.");
+            continue;
+          }
           this.updateWordList();
         } else if (key === "enableOfficialWL") {
+          if (typeof changes[key].newValue !== "boolean") {
+            console.error("Ignoring invalid official word-list setting.");
+            continue;
+          }
           this.#useOfficialWL = changes[key].newValue;
           this.updateWordList();
         } else if (key === "theme") {
@@ -262,11 +335,37 @@ class Bot {
       }
     });
 
+    chrome.storage.sync
+      .get([
+        "indexMode",
+        "theme",
+        "sortingMode",
+        "enableOfficialWL",
+        "customWL",
+      ])
+      .then((result) => {
+        if (typeof result.indexMode === "boolean")
+          this.changeIndexMode(result.indexMode);
+        applyTheme(result.theme);
+        const mode = parseInt(result.sortingMode, 10);
+        if (!isNaN(mode)) this.changeSortingMode(mode);
+        if (typeof result.enableOfficialWL === "boolean")
+          this.#useOfficialWL = result.enableOfficialWL;
+        if (typeof result.customWL === "string") {
+          this.#customWLString = result.customWL;
+        } else if (result.customWL === undefined || result.customWL === null) {
+          this.#customWLString = "";
+        } else {
+          console.error("Ignoring invalid custom word-list setting.");
+          this.#customWLString = "";
+        }
+        this.updateWordList();
+      })
+      .catch((error) =>
+        console.error("Unable to load extension settings.", error),
+      );
+
     hintObserver.observe(this.#currentWord, config);
-    chatObserver.observe(document.querySelector(".chat-content"), {
-      childList: true,
-      subtree: true,
-    });
     this.#suggContainer.id = "skribblio-helper-suggestions";
     this.#suggContainer.setAttribute("class", "suggestions");
     this.#sizeAdjuster.setAttribute("class", "size-adjuster");
@@ -304,6 +403,7 @@ class Bot {
     };
 
     const ensureChatUI = () => {
+      observeChatContent();
       const form = document.querySelector("#game-chat > .chat-form");
       if (!form) return;
       const chatInput = findChatInput(form);
@@ -322,17 +422,32 @@ class Bot {
       }
     };
     ensureChatUI();
-    const containsChatForm = (node) =>
-      node instanceof Element &&
-      (node.matches("#game-chat > .chat-form") ||
-        node.querySelector("#game-chat > .chat-form"));
+    const containsChatUI = (nodes) => {
+      for (const node of nodes) {
+        if (
+          node instanceof Element &&
+          (node.matches(
+            "#game-chat, #game-chat > .chat-form, .chat-content",
+          ) ||
+            node.querySelector(
+              "#game-chat, #game-chat > .chat-form, .chat-content",
+            ))
+        ) {
+          return true;
+        }
+      }
+      return false;
+    };
     const chatUIObserver = new MutationObserver((mutations) => {
       const relevantChange = mutations.some(
         ({ target, addedNodes, removedNodes }) =>
           (target instanceof Element &&
+            !target.closest(
+              ".chat-content, #skribblio-helper-suggestions, .size-adjuster",
+            ) &&
             (target.id === "game-chat" ||
               target.closest("#game-chat > .chat-form"))) ||
-          [...addedNodes, ...removedNodes].some(containsChatForm),
+          containsChatUI(addedNodes) || containsChatUI(removedNodes),
       );
       if (relevantChange) ensureChatUI();
     });
@@ -393,27 +508,6 @@ class Bot {
         loadOfficialWordList();
       });
 
-    chrome.storage.sync.get(["indexMode"]).then((result) => {
-      this.changeIndexMode(result.indexMode);
-    });
-    chrome.storage.sync
-      .get(["theme"])
-      .then((result) => applyTheme(result.theme))
-      .catch((error) => console.error("Unable to load theme setting.", error));
-    chrome.storage.sync.get(["sortingMode"]).then((result) => {
-      const mode = parseInt(result.sortingMode);
-      if (!isNaN(mode)) this.changeSortingMode(mode);
-    });
-    chrome.storage.sync
-      .get(["enableOfficialWL"])
-      .then((result) => {
-        if (typeof result.enableOfficialWL !== "boolean") return;
-        this.#useOfficialWL = result.enableOfficialWL;
-        this.updateWordList();
-      })
-      .catch((error) =>
-        console.error("Unable to load official word-list setting.", error),
-      );
   }
 
   /**
@@ -463,37 +557,31 @@ class Bot {
   findSolutions(clue) {
     const numWords = clue.split(" ").length;
     const lens = clue.split(/[\s-]/).map((word) => word.length);
-    clue = clue.replaceAll(" ", "").replaceAll("-", "");
+    const letters = clue.replaceAll(" ", "").replaceAll("-", "");
     if (
       this.#words[numWords] !== undefined &&
-      this.#words[numWords][clue.length] !== undefined
+      this.#words[numWords][letters.length] !== undefined
     ) {
-      let guesses = this.#words[numWords][clue.length];
-      let letterPos = 0;
-
-      guesses = guesses.filter((guess) =>
-        guess.lens.every((e, i) => e === lens[i]),
-      );
-      guesses = guesses.filter(
-        (guess) => !this.#submittedWords.includes(guess.word.toLowerCase()),
-      );
-
-      while (clue.length !== 0) {
-        while (clue.charAt(0) === "_" || clue.charAt(0) === "?") {
-          clue = clue.substring(1);
-          letterPos++;
+      const guesses = this.#words[numWords][letters.length].filter((guess) => {
+        if (
+          !guess.lens.every((length, index) => length === lens[index]) ||
+          this.#submittedWords.has(guess.word.toLowerCase())
+        ) {
+          return false;
         }
-        const letter = clue.charAt(0);
-        if (letter !== "") {
-          guesses = guesses.filter(
-            (guess) =>
-              guess.letters.charAt(letterPos).toLowerCase() ===
-              letter.toLowerCase(),
-          );
+        for (let index = 0; index < letters.length; index++) {
+          const letter = letters[index];
+          if (
+            letter !== "_" &&
+            letter !== "?" &&
+            guess.letters.charAt(index).toLowerCase() !==
+              letter.toLowerCase()
+          ) {
+            return false;
+          }
         }
-        clue = clue.substring(1);
-        letterPos++;
-      }
+        return true;
+      });
       return this.sortSolutions(guesses);
     } else {
       return [];
@@ -648,7 +736,7 @@ class Bot {
    */
   submit(word) {
     this.#chat.write(word);
-    this.#submittedWords.push(word.toLowerCase());
+    this.#submittedWords.add(word.toLowerCase());
     this.removeSolution(word);
     this.#chat.submit();
     this.displaySolutions();

@@ -4,6 +4,7 @@
   const sortingModeNode = document.getElementById("sortingMode");
   const customWLNode = document.getElementById("customWL");
   const enableOfficialWLNode = document.getElementById("enableOfficialWL");
+  const colorCodeGuessesNode = document.getElementById("colorCodeGuesses");
   const themeNode = document.getElementById("theme");
   const themes = new Set(["light", "dark", "catppuccin"]);
   const resizeCustomWords = () => {
@@ -16,12 +17,21 @@
   };
   document.getElementById("version").textContent = `v${manifestData.version}`;
   chrome.storage.sync
-    .get(["indexMode", "sortingMode", "customWL", "enableOfficialWL", "theme"])
+    .get([
+      "indexMode",
+      "sortingMode",
+      "customWL",
+      "enableOfficialWL",
+      "theme",
+      "colorCodeGuesses",
+    ])
     .then((result) => {
-      indexModeNode.checked = result.indexMode;
-      sortingModeNode.value = result.sortingMode;
-      customWLNode.value = result.customWL;
-      enableOfficialWLNode.checked = result.enableOfficialWL;
+      indexModeNode.checked = result.indexMode !== false;
+      sortingModeNode.value = result.sortingMode ?? 0;
+      customWLNode.value =
+        typeof result.customWL === "string" ? result.customWL : "";
+      enableOfficialWLNode.checked = result.enableOfficialWL !== false;
+      colorCodeGuessesNode.checked = result.colorCodeGuesses === true;
       themeNode.value = themes.has(result.theme) ? result.theme : "light";
       document.body.dataset.theme = themeNode.value;
       resizeCustomWords();
@@ -40,6 +50,11 @@
   customWLNode.addEventListener("input", resizeCustomWords);
   enableOfficialWLNode.addEventListener("click", () => {
     chrome.storage.sync.set({ enableOfficialWL: enableOfficialWLNode.checked });
+  });
+  colorCodeGuessesNode.addEventListener("change", () => {
+    chrome.storage.sync.set({
+      colorCodeGuesses: colorCodeGuessesNode.checked,
+    });
   });
   themeNode.addEventListener("change", () => {
     document.body.dataset.theme = themeNode.value;

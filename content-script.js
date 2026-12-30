@@ -105,6 +105,8 @@ class Bot {
   #indexMode;
   /** @type {Boolean} */
   #useOfficialWL;
+  /** @type {Boolean} */
+  #colorCodeGuesses;
   /** @type {Number} */
   #sortingMode;
   #currentSolutions = [];
@@ -114,6 +116,8 @@ class Bot {
   #customWLString;
   /** @type {String} */
   #language;
+  /** @type {Map<string, {wordCount: number, lens: number[], letters: string}>} */
+  #wordLookup;
   /** @type {Number} */
   #suggSize;
   /** @type {Number} */
@@ -131,11 +135,13 @@ class Bot {
     this.#currentWord = currentWord;
     this.#indexMode = true;
     this.#useOfficialWL = true;
+    this.#colorCodeGuesses = false;
     this.#sortingMode = 3;
     this.#words = {};
     this.#officialWords = {};
     this.#submittedWords = new Set();
     this.#customWLString = "";
+    this.#wordLookup = new Map();
     this.#language =
       languages[language.value] === undefined
         ? "en"
@@ -144,10 +150,36 @@ class Bot {
     this.#maxSuggSize = 2;
     this.#minSuggSize = 0.4;
 
+    const getClueShape = (clue) => {
+      const lens = clue.split(/[\s-]/).map((part) => part.length);
+      const letters = clue.replace(/[\s-]/g, "");
+      return {
+        wordCount: clue.split(" ").length,
+        lens,
+        letters,
+        hasLength: lens.some((length) => length > 0),
+        isFullyRevealed: letters.length > 0 && !/[_?]/.test(letters),
+      };
+    };
+    const matchesClueLetters = (wordLetters, clueLetters) => {
+      for (let index = 0; index < clueLetters.length; index++) {
+        const letter = clueLetters[index];
+        if (
+          letter !== "_" &&
+          letter !== "?" &&
+          wordLetters.charAt(index).toLowerCase() !== letter.toLowerCase()
+        ) {
+          return false;
+        }
+      }
+      return true;
+    };
     let lastObservedClue = this.getCurrentWord();
+    let currentClueShape = getClueShape(lastObservedClue);
     const updateSuggestion = () => {
       const word = this.getCurrentWord();
       lastObservedClue = word;
+      currentClueShape = getClueShape(word);
       const letters = word.replace(/[\s-]/g, "");
       if (letters.length > 0 && /^[_?]+$/.test(letters))
         this.#submittedWords.clear();
@@ -159,6 +191,46 @@ class Bot {
       if (chat) chat.scrollTo(0, chat.scrollHeight);
     };
 
+    const setGuessColor = (guessNode, guess) => {
+      if (!this.#colorCodeGuesses) return;
+      const word = this.#wordLookup.get(guess.toLowerCase());
+      const matchesClue =
+        word !== undefined &&
+        (!currentClueShape.hasLength ||
+          (word.wordCount === currentClueShape.wordCount &&
+            word.lens.length === currentClueShape.lens.length &&
+            word.lens.every(
+              (length, index) => length === currentClueShape.lens[index],
+            ))) &&
+        (currentClueShape.isFullyRevealed ||
+          matchesClueLetters(word.letters, currentClueShape.letters));
+      guessNode.classList.toggle("skribblio-helper-guessed", matchesClue);
+      guessNode.classList.toggle(
+        "skribblio-helper-wrong-clue",
+        word !== undefined && !matchesClue,
+      );
+      if (word === undefined) return;
+
+      const icon = document.createElement("img");
+      icon.className = "skribblio-helper-guess-icon";
+      icon.src = chrome.runtime.getURL(
+        `images/${matchesClue ? "mistake" : "blunder"}.svg`,
+      );
+      icon.alt = matchesClue ? "Mistake" : "Blunder";
+      icon.title = icon.alt;
+      guessNode.append(icon);
+    };
+
+    const isGuessChatMessage = (message) =>
+      /--color_chat_text_guesschat/i.test(message.getAttribute("style") ?? "");
+    const clearGuessColor = (guessNode) => {
+      guessNode.classList.remove(
+        "skribblio-helper-guessed",
+        "skribblio-helper-wrong-clue",
+      );
+      guessNode.querySelector(".skribblio-helper-guess-icon")?.remove();
+    };
+
     const processedChatMessages = new WeakMap();
     const processChatMessage = (message) => {
       const playerName = message.querySelector(":scope > b");
@@ -166,8 +238,13 @@ class Bot {
       const guess = guessNode?.textContent.trim();
       if (!playerName || !guess) return false;
 
+      const isGuessChat = isGuessChatMessage(message);
+      if (isGuessChat) clearGuessColor(guessNode);
       const normalizedGuess = guess.toLowerCase();
-      if (processedChatMessages.get(message) === normalizedGuess) return false;
+      const previousGuess = processedChatMessages.get(message);
+      if (previousGuess === normalizedGuess) return false;
+      if (previousGuess === undefined && !isGuessChat)
+        setGuessColor(guessNode, guess);
       processedChatMessages.set(message, normalizedGuess);
       if (this.#submittedWords.has(normalizedGuess)) return false;
       this.#submittedWords.add(normalizedGuess);
@@ -329,6 +406,12 @@ class Bot {
           }
           this.#useOfficialWL = changes[key].newValue;
           this.updateWordList();
+        } else if (key === "colorCodeGuesses") {
+          if (typeof changes[key].newValue !== "boolean") {
+            console.error("Ignoring invalid guess color setting.");
+            continue;
+          }
+          this.#colorCodeGuesses = changes[key].newValue;
         } else if (key === "theme") {
           applyTheme(changes[key].newValue);
         }
@@ -342,6 +425,7 @@ class Bot {
         "sortingMode",
         "enableOfficialWL",
         "customWL",
+        "colorCodeGuesses",
       ])
       .then((result) => {
         if (typeof result.indexMode === "boolean")
@@ -351,6 +435,8 @@ class Bot {
         if (!isNaN(mode)) this.changeSortingMode(mode);
         if (typeof result.enableOfficialWL === "boolean")
           this.#useOfficialWL = result.enableOfficialWL;
+        if (typeof result.colorCodeGuesses === "boolean")
+          this.#colorCodeGuesses = result.colorCodeGuesses;
         if (typeof result.customWL === "string") {
           this.#customWLString = result.customWL;
         } else if (result.customWL === undefined || result.customWL === null) {
@@ -426,9 +512,7 @@ class Bot {
       for (const node of nodes) {
         if (
           node instanceof Element &&
-          (node.matches(
-            "#game-chat, #game-chat > .chat-form, .chat-content",
-          ) ||
+          (node.matches("#game-chat, #game-chat > .chat-form, .chat-content") ||
             node.querySelector(
               "#game-chat, #game-chat > .chat-form, .chat-content",
             ))
@@ -447,7 +531,8 @@ class Bot {
             ) &&
             (target.id === "game-chat" ||
               target.closest("#game-chat > .chat-form"))) ||
-          containsChatUI(addedNodes) || containsChatUI(removedNodes),
+          containsChatUI(addedNodes) ||
+          containsChatUI(removedNodes),
       );
       if (relevantChange) ensureChatUI();
     });
@@ -507,7 +592,6 @@ class Bot {
         this.updateWordList();
         loadOfficialWordList();
       });
-
   }
 
   /**
@@ -574,8 +658,7 @@ class Bot {
           if (
             letter !== "_" &&
             letter !== "?" &&
-            guess.letters.charAt(index).toLowerCase() !==
-              letter.toLowerCase()
+            guess.letters.charAt(index).toLowerCase() !== letter.toLowerCase()
           ) {
             return false;
           }
@@ -758,6 +841,18 @@ class Bot {
       }
     }
     this.addWordList(this.#customWLString);
+    this.#wordLookup.clear();
+    for (const [wordCount, buckets] of Object.entries(this.#words)) {
+      for (const words of Object.values(buckets)) {
+        for (const word of words) {
+          this.#wordLookup.set(word.word.toLowerCase(), {
+            wordCount: Number(wordCount),
+            lens: word.lens,
+            letters: word.letters,
+          });
+        }
+      }
+    }
     this.updateSolutions();
   }
 }

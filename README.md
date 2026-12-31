@@ -32,7 +32,7 @@ You can download the latest extension build from the [official website](https://
 - Pressing the shift and backspace key will return to chat and clears it
 - Change between 4 sorting orders (Alphabetical, Most Picked, Difficulty, Mixed)
 - Support for custom word lists and have the ability to disable the official word list
-- Optionally color listed guesses, with red highlighting for guesses that do not match the clue
+- Optionally color listed guesses: red when they conflict with the clue, amber on a first matching guess, and orange when that word was already guessed
 - Choose Light, Dark, or Catppuccin themes for the popup and suggestion list
 
 ## Original is available on Chrome Web Store

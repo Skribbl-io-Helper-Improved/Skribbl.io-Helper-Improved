@@ -1,7 +1,7 @@
 {
   "name": "Skribbl.io Helper Improved",
   "description": "Gives you potential answers on skribbl.io",
-  "version": "1.6",
+  "version": "1.7",
   "manifest_version": 3,
   "author": "That_PR0",
   "background": {
@@ -19,7 +19,11 @@
   ],
   "web_accessible_resources": [
     {
-      "resources": ["images/blunder.svg", "images/mistake.svg"],
+      "resources": [
+        "images/blunder.svg",
+        "images/inaccuracy.svg",
+        "images/mistake.svg"
+      ],
       "matches": ["https://skribbl.io/*"]
     }
   ],

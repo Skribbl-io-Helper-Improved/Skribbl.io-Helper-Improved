@@ -112,6 +112,8 @@ class Bot {
   #currentSolutions = [];
   /** @type {Set<String>} */
   #submittedWords;
+  /** @type {Set<String>} */
+  #chatGuesses;
   /** @type {String} */
   #customWLString;
   /** @type {String} */
@@ -140,6 +142,7 @@ class Bot {
     this.#words = {};
     this.#officialWords = {};
     this.#submittedWords = new Set();
+    this.#chatGuesses = new Set();
     this.#customWLString = "";
     this.#wordLookup = new Map();
     this.#language =
@@ -181,8 +184,10 @@ class Bot {
       lastObservedClue = word;
       currentClueShape = getClueShape(word);
       const letters = word.replace(/[\s-]/g, "");
-      if (letters.length > 0 && /^[_?]+$/.test(letters))
+      if (letters.length > 0 && /^[_?]+$/.test(letters)) {
         this.#submittedWords.clear();
+        this.#chatGuesses.clear();
+      }
       this.updateSolutions();
     };
 
@@ -191,7 +196,7 @@ class Bot {
       if (chat) chat.scrollTo(0, chat.scrollHeight);
     };
 
-    const setGuessColor = (guessNode, guess) => {
+    const setGuessColor = (guessNode, guess, wasAlreadySubmitted) => {
       if (!this.#colorCodeGuesses) return;
       const word = this.#wordLookup.get(guess.toLowerCase());
       const matchesClue =
@@ -204,7 +209,12 @@ class Bot {
             ))) &&
         (currentClueShape.isFullyRevealed ||
           matchesClueLetters(word.letters, currentClueShape.letters));
-      guessNode.classList.toggle("skribblio-helper-guessed", matchesClue);
+      const isMistake = matchesClue && wasAlreadySubmitted;
+      guessNode.classList.toggle(
+        "skribblio-helper-guessed",
+        matchesClue && !isMistake,
+      );
+      guessNode.classList.toggle("skribblio-helper-mistake", isMistake);
       guessNode.classList.toggle(
         "skribblio-helper-wrong-clue",
         word !== undefined && !matchesClue,
@@ -213,10 +223,16 @@ class Bot {
 
       const icon = document.createElement("img");
       icon.className = "skribblio-helper-guess-icon";
-      icon.src = chrome.runtime.getURL(
-        `images/${matchesClue ? "mistake" : "blunder"}.svg`,
-      );
-      icon.alt = matchesClue ? "Mistake" : "Blunder";
+      const iconType = !matchesClue
+        ? "blunder"
+        : isMistake
+          ? "mistake"
+          : "inaccuracy";
+      icon.src = chrome.runtime.getURL(`images/${iconType}.svg`);
+      icon.alt =
+        iconType === "inaccuracy"
+          ? "Inaccuracy"
+          : iconType[0].toUpperCase() + iconType.slice(1);
       icon.title = icon.alt;
       guessNode.append(icon);
     };
@@ -227,6 +243,7 @@ class Bot {
       guessNode.classList.remove(
         "skribblio-helper-guessed",
         "skribblio-helper-wrong-clue",
+        "skribblio-helper-mistake",
       );
       guessNode.querySelector(".skribblio-helper-guess-icon")?.remove();
     };
@@ -244,8 +261,9 @@ class Bot {
       const previousGuess = processedChatMessages.get(message);
       if (previousGuess === normalizedGuess) return false;
       if (previousGuess === undefined && !isGuessChat)
-        setGuessColor(guessNode, guess);
+        setGuessColor(guessNode, guess, this.#chatGuesses.has(normalizedGuess));
       processedChatMessages.set(message, normalizedGuess);
+      this.#chatGuesses.add(normalizedGuess);
       if (this.#submittedWords.has(normalizedGuess)) return false;
       this.#submittedWords.add(normalizedGuess);
 
@@ -294,6 +312,15 @@ class Bot {
           suggestionsChanged =
             processChatNode(mutation.target) || suggestionsChanged;
         }
+        if (
+          mutation.type === "attributes" &&
+          mutation.attributeName === "style" &&
+          mutation.target instanceof Element &&
+          mutation.target.matches(".chat-content > p")
+        ) {
+          suggestionsChanged =
+            processChatMessage(mutation.target) || suggestionsChanged;
+        }
         for (const node of mutation.addedNodes) {
           suggestionsChanged = processChatNode(node) || suggestionsChanged;
         }
@@ -313,6 +340,8 @@ class Bot {
           childList: true,
           subtree: true,
           characterData: true,
+          attributes: true,
+          attributeFilter: ["style"],
         });
       }
     };

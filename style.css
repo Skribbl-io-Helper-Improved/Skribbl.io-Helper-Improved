@@ -3,15 +3,20 @@
 }
 
 #game-chat .chat-content > p > span.skribblio-helper-guessed {
-  color: orange !important;
+  color: #946200 !important;
 }
 
 #game-chat .chat-content > p > span.skribblio-helper-wrong-clue {
   color: red !important;
 }
 
+#game-chat .chat-content > p > span.skribblio-helper-mistake {
+  color: orange !important;
+}
+
 #game-chat .chat-content > p > span.skribblio-helper-guessed,
-#game-chat .chat-content > p > span.skribblio-helper-wrong-clue {
+#game-chat .chat-content > p > span.skribblio-helper-wrong-clue,
+#game-chat .chat-content > p > span.skribblio-helper-mistake {
   display: inline-flex;
   align-items: center;
   gap: 4px;

@@ -199,35 +199,38 @@ class Bot {
     const setGuessColor = (guessNode, guess, wasAlreadySubmitted) => {
       if (!this.#colorCodeGuesses) return;
       const word = this.#wordLookup.get(guess.toLowerCase());
-      const matchesClue =
-        word !== undefined &&
-        (!currentClueShape.hasLength ||
-          (word.wordCount === currentClueShape.wordCount &&
-            word.lens.length === currentClueShape.lens.length &&
-            word.lens.every(
-              (length, index) => length === currentClueShape.lens[index],
-            ))) &&
-        (currentClueShape.isFullyRevealed ||
-          matchesClueLetters(word.letters, currentClueShape.letters));
-      const isMistake = matchesClue && wasAlreadySubmitted;
-      guessNode.classList.toggle(
-        "skribblio-helper-guessed",
-        matchesClue && !isMistake,
-      );
-      guessNode.classList.toggle("skribblio-helper-mistake", isMistake);
-      guessNode.classList.toggle(
-        "skribblio-helper-wrong-clue",
-        word !== undefined && !matchesClue,
-      );
-      if (word === undefined) return;
+      if (!word) return;
 
-      const icon = document.createElement("img");
-      icon.className = "skribblio-helper-guess-icon";
-      const iconType = !matchesClue
+      const matchesLength =
+        !currentClueShape.hasLength ||
+        (word.wordCount === currentClueShape.wordCount &&
+          word.lens.length === currentClueShape.lens.length &&
+          word.lens.every(
+            (length, index) => length === currentClueShape.lens[index],
+          ));
+      const matchesHints =
+        currentClueShape.isFullyRevealed ||
+        matchesClueLetters(word.letters, currentClueShape.letters);
+      const isBlunder = !matchesLength || !matchesHints;
+      const isMistake = !isBlunder && wasAlreadySubmitted;
+      const iconType = isBlunder
         ? "blunder"
         : isMistake
           ? "mistake"
           : "inaccuracy";
+
+      guessNode.classList.toggle(
+        "skribblio-helper-guessed",
+        iconType === "inaccuracy",
+      );
+      guessNode.classList.toggle("skribblio-helper-mistake", isMistake);
+      guessNode.classList.toggle(
+        "skribblio-helper-wrong-clue",
+        isBlunder,
+      );
+
+      const icon = document.createElement("img");
+      icon.className = "skribblio-helper-guess-icon";
       icon.src = chrome.runtime.getURL(`images/${iconType}.svg`);
       icon.alt =
         iconType === "inaccuracy"
